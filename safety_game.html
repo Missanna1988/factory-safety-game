@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factory Safety Challenge</title>
+    <!-- Tailwind CSS for utility-first styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for better typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles to override or extend Tailwind */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0f2f7; /* Light blue background */
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            padding: 1.5rem;
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.8s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-button {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        .option-button.correct {
+            background-color: #34d399; /* Tailwind green-400 */
+            color: white;
+        }
+        .option-button.incorrect {
+            background-color: #ef4444; /* Tailwind red-500 */
+            color: white;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <div id="game-container" class="container w-full">
+        <h1 class="text-4xl font-bold text-center text-teal-800 mb-6">Safety Challenge Journey to Zero 👷</h1>
+        <p class="text-lg text-center text-gray-600 mb-8">Test your knowledge on common hazards at workplace!</p>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <p class="text-xl text-gray-700 mb-6">Are you ready to become a safety expert?</p>
+            <button id="start-button" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                Start Challenge! 💪
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="text-right text-sm text-gray-500 mb-2">Question <span id="question-number">1</span> of <span id="total-questions"></span></div>
+            <h2 id="question-text" class="text-2xl font-semibold text-gray-800 mb-6 leading-relaxed"></h2>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Options will be injected here by JavaScript -->
+            </div>
+            <div id="feedback" class="text-lg font-medium text-center mt-4 mb-4"></div>
+            <button id="next-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow transition duration-300 ease-in-out w-full md:w-auto mx-auto block hidden">
+                Next Question
+            </button>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-teal-800 mb-4">Challenge Complete! 🎉</h2>
+            <p class="text-xl text-gray-700 mb-4">Your Score: <span id="final-score" class="font-bold text-teal-600"></span> / <span id="max-score" class="font-bold text-gray-600"></span></p>
+            <p id="score-message" class="text-lg text-gray-700 mb-6"></p>
+            <button id="restart-button" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+                Play Again! 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Array of quiz questions
+        const questions = [
+            {
+                question: "You notice a coworker using a cutting tool without proper gloves. What's the safest action?",
+                options: [
+                    "Ignore it, it's their responsibility.",
+                    "Tell your supervisor immediately.",
+                    "Lend them your gloves.",
+                    "Politely remind them to wear cut-resistant gloves and offer to help them find some."
+                ],
+                answerIndex: 3,
+                hazardType: "Cut Hazard"
+            },
+            {
+                question: "You smell a strong odor of burning wires coming from a production machine. What should be your FIRST action?",
+                options: [
+                    "Try to fix the wiring yourself.",
+                    "Immediately press the emergency stop button for the machine and report it.",
+                    "Pour water on the machine.",
+                    "Continue working and monitor the smell."
+                ],
+                answerIndex: 1,
+                hazardType: "Fire Hazard"
+            },
+            {
+                question: "There's a liquid spill (e.g., oil, water) in a busy walkway. What should you do to prevent slip, trip, and fall hazards?",
+                options: [
+                    "Walk around it carefully and inform someone later.",
+                    "Cover it with a piece of cardboard.",
+                    "Immediately clean it up or place a 'Wet Floor' sign, and then report it.",
+                    "Wait for the liquid to evaporate."
+                ],
+                answerIndex: 2,
+                hazardType: "Slip, Trip and Fall Hazard"
+            },
+            {
+                question: "You observe a significant amount of fine dust accumulated on elevated surfaces and machinery in the factory. What is the primary concern?",
+                options: [
+                    "It makes the factory look untidy.",
+                    "It can cause respiratory problems if inhaled.",
+                    "It poses a combustible dust hazard, risking rapid fire or explosion.",
+                    "It might cause equipment malfunction due to clogging."
+                ],
+                answerIndex: 2,
+                hazardType: "Combustible Dust Hazard"
+            },
+            {
+                question: "What is the best way to prevent accidental cuts when handling sharp objects?",
+                options: [
+                    "Wear regular work gloves.",
+                    "Handle them quickly without thinking.",
+                    "Always wear appropriate cut-resistant gloves and maintain sharp tool edges.",
+                    "Use your bare hands for better grip."
+                ],
+                answerIndex: 2,
+                hazardType: "Cut Hazard"
+            },
+            {
+                question: "What should NOT be done during a factory fire emergency?",
+                options: [
+                    "Activate the fire alarm.",
+                    "Attempt to fight a large fire by yourself.",
+                    "Evacuate via the nearest safe exit.",
+                    "Gather at the designated assembly point."
+                ],
+                answerIndex: 1,
+                hazardType: "Fire Hazard"
+            },
+            {
+                question: "To prevent trips, what should always be kept clear in a factory environment?",
+                options: [
+                    "Storage areas.",
+                    "Emergency exits and walkways.",
+                    "Machine operation manuals.",
+                    "Toolboxes."
+                ],
+                answerIndex: 1,
+                hazardType: "Slip, Trip and Fall Hazard"
+            },
+            {
+                question: "Why is regular cleaning essential in areas prone to combustible dust?",
+                options: [
+                    "To improve the aesthetic appeal of the factory.",
+                    "To prevent dust from damaging sensitive electronics.",
+                    "To prevent accumulation that could lead to an explosive dust cloud.",
+                    "To comply with general hygiene standards."
+                ],
+                answerIndex: 2,
+                hazardType: "Combustible Dust Hazard"
+            }
+        ];
+
+        // Get HTML elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startButton = document.getElementById('start-button');
+        const questionNumberSpan = document.getElementById('question-number');
+        const totalQuestionsSpan = document.getElementById('total-questions');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackDiv = document.getElementById('feedback');
+        const nextButton = document.getElementById('next-button');
+        const finalScoreSpan = document.getElementById('final-score');
+        const maxScoreSpan = document.getElementById('max-score');
+        const scoreMessage = document.getElementById('score-message');
+        const restartButton = document.getElementById('restart-button');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answeredThisQuestion = false; // Flag to prevent multiple answers per question
+
+        // Initialize total questions display
+        totalQuestionsSpan.textContent = questions.length;
+        maxScoreSpan.textContent = questions.length;
+
+        // Function to start the game
+        function startGame() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentQuestionIndex = 0;
+            score = 0;
+            displayQuestion();
+        }
+
+        // Function to display the current question
+        function displayQuestion() {
+            answeredThisQuestion = false;
+            nextButton.classList.add('hidden'); // Hide next button until answer is chosen
+            feedbackDiv.textContent = ''; // Clear previous feedback
+
+            const q = questions[currentQuestionIndex];
+            questionNumberSpan.textContent = currentQuestionIndex + 1;
+            questionText.textContent = q.question;
+            optionsContainer.innerHTML = ''; // Clear previous options
+
+            q.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add(
+                    'option-button',
+                    'bg-gray-100', 'hover:bg-gray-200', 'text-gray-800', 'font-medium',
+                    'py-3', 'px-4', 'rounded-lg', 'shadow-sm', 'text-left', 'w-full',
+                    'transition-all', 'duration-200', 'ease-in-out'
+                );
+                button.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // Function to check the selected answer
+        function checkAnswer(selectedIndex) {
+            if (answeredThisQuestion) return; // Prevent multiple clicks
+            answeredThisQuestion = true;
+
+            const q = questions[currentQuestionIndex];
+            const optionButtons = optionsContainer.children;
+
+            // Highlight correct and incorrect answers
+            Array.from(optionButtons).forEach((button, index) => {
+                if (index === q.answerIndex) {
+                    button.classList.add('correct', 'bg-green-500');
+                    button.classList.remove('bg-gray-100', 'hover:bg-gray-200', 'text-gray-800');
+                } else {
+                    button.classList.add('incorrect', 'bg-red-500');
+                    button.classList.remove('bg-gray-100', 'hover:bg-gray-200', 'text-gray-800');
+                }
+                button.disabled = true; // Disable all buttons after selection
+            });
+
+            if (selectedIndex === q.answerIndex) {
+                score++;
+                feedbackDiv.textContent = 'Correct! ✅';
+                feedbackDiv.classList.remove('text-red-600');
+                feedbackDiv.classList.add('text-green-600');
+            } else {
+                feedbackDiv.textContent = 'Incorrect. ❌ The correct answer was: ' + q.options[q.answerIndex];
+                feedbackDiv.classList.remove('text-green-600');
+                feedbackDiv.classList.add('text-red-600');
+            }
+
+            nextButton.classList.remove('hidden'); // Show next button
+        }
+
+        // Function to move to the next question or end the game
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                displayQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        // Function to end the game and display results
+        function endGame() {
+            quizScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            finalScoreSpan.textContent = score;
+
+            let message = '';
+            if (score === questions.length) {
+                message = "Excellent! You're a safety pro! Keep up the great work.";
+                scoreMessage.classList.add('text-green-700');
+                scoreMessage.classList.remove('text-orange-700', 'text-red-700');
+            } else if (score >= questions.length / 2) {
+                message = "Good job! You've got a solid understanding of safety. Review the topics you missed.";
+                scoreMessage.classList.add('text-orange-700');
+                scoreMessage.classList.remove('text-green-700', 'text-red-700');
+            } else {
+                message = "Keep learning! Safety is crucial. Let's review the hazards together.";
+                scoreMessage.classList.add('text-red-700');
+                scoreMessage.classList.remove('text-green-700', 'text-orange-700');
+            }
+            scoreMessage.textContent = message;
+        }
+
+        // Function to restart the game
+        function restartGame() {
+            endScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden'); // Go back to start screen
+            // Alternatively, call startGame() directly to jump into the quiz
+            // startGame();
+        }
+
+        // Event Listeners
+        startButton.addEventListener('click', startGame);
+        nextButton.addEventListener('click', nextQuestion);
+        restartButton.addEventListener('click', restartGame);
+
+    </script>
+</body>
+</html>
